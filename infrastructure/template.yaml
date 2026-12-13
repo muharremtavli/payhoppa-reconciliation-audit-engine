@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: PayHoppa Odeme Kurulusu A.S. - Gun sonu mutabakat, kriptografik denetim izi ve raporlama motoru
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 256
+    Runtime: python3.12
+
+Resources:
+  ReconciliationTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+
+  ReportArchiveBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  ReconciliationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: reconciliation_handler.lambda_handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ReconciliationTable
+          BUCKET_NAME: !Ref ReportArchiveBucket
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReconciliationTable
+        - S3CrudPolicy:
+            BucketName: !Ref ReportArchiveBucket
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - "*"
+          AllowHeaders:
+            - "*"
+
+Outputs:
+  ReconciliationApiUrl:
+    Description: Lambda Function URL
+    Value: !GetAtt ReconciliationFunctionUrl.FunctionUrl
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref ReconciliationTable
+  ReportBucketName:
+    Description: S3 report archive bucket
+    Value: !Ref ReportArchiveBucket

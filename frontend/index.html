@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayHoppa Mutabakat ve Denetim Paneli</title>
+<style>
+:root{--green:#1f5d3a;--green-d:#14412a;--green-l:#e3efe6;--cream:#faf5e6;--cream-d:#f0e8d0;--ink:#1d2a22;--red:#b3361f;--amber:#b7791f;--blue:#2b6a8f}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:var(--cream);color:var(--ink)}
+header{background:var(--green);color:#fff;padding:18px 28px}
+header h1{margin:0;font-size:1.35rem}header p{margin:4px 0 0;opacity:.8;font-size:.85rem}
+main{max-width:1180px;margin:0 auto;padding:22px}
+.card{background:#fff;border:1px solid var(--cream-d);border-radius:10px;padding:18px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h2{margin:0 0 12px;font-size:1.05rem;color:var(--green-d)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=date]{padding:9px 11px;border:1px solid #c9c2a8;border-radius:6px;font-size:.9rem;background:var(--cream)}
+#apiUrl{flex:1;min-width:280px}
+button{background:var(--green);color:#fff;border:0;border-radius:6px;padding:9px 16px;font-size:.9rem;cursor:pointer}
+button:hover{background:var(--green-d)}button.sec{background:#fff;color:var(--green);border:1px solid var(--green)}
+button:disabled{opacity:.5;cursor:wait}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border-left:5px solid var(--green);border-radius:8px;padding:14px;border-top:1px solid var(--cream-d);border-right:1px solid var(--cream-d);border-bottom:1px solid var(--cream-d)}
+.kpi small{color:#5c6b62;display:block}.kpi b{font-size:1.4rem}
+.kpi.warn{border-left-color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{background:var(--green-l);text-align:left;padding:9px}td{padding:8px 9px;border-bottom:1px solid var(--cream-d)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{padding:2px 8px;border-radius:10px;font-size:.75rem;font-weight:600;color:#fff}
+.MATCHED{background:var(--green)}.AMOUNT_MISMATCH{background:var(--amber)}.MISSING_IN_BANK{background:var(--red)}.ORPHAN_IN_BANK{background:var(--blue)}
+tr.r-AMOUNT_MISMATCH{background:#fdf3dc}tr.r-MISSING_IN_BANK{background:#fbe4df}tr.r-ORPHAN_IN_BANK{background:#e2eff6}
+.chain{padding:16px;border-radius:8px;font-weight:600}
+.chain.ok{background:var(--green-l);color:var(--green-d);border:2px solid var(--green)}
+.chain.bad{background:#fbe4df;color:var(--red);border:2px solid var(--red)}
+.chain.idle{background:var(--cream);color:#5c6b62;border:2px dashed #c9c2a8}
+.mono{font-family:Consolas,monospace;font-size:.8rem;word-break:break-all;font-weight:400}
+#msg{margin-top:10px;font-size:.88rem}.err{color:var(--red)}
+</style>
+</head>
+<body>
+<header><h1>PayHoppa Ödeme Kuruluşu A.Ş. — Gün Sonu Mutabakat</h1><p>Canlı mutabakat, fark analizi ve SHA-256 denetim zinciri doğrulama paneli</p></header>
+<main>
+<section class="card">
+  <h2>Bağlantı</h2>
+  <div class="row"><input type="text" id="apiUrl" placeholder="ReconciliationApiUrl (https://xxxx.lambda-url.eu-central-1.on.aws/)">
+  <button class="sec" id="saveUrl">Kaydet</button></div>
+</section>
+<section class="card">
+  <h2>Mutabakat Çalıştır</h2>
+  <div class="row"><label>Valör tarihi <input type="date" id="date"></label>
+  <button id="loadSample" class="sec">Örnek Senaryo Yükle</button>
+  <button id="runSample">Örnek Veriyle Tek Tıkla Mutabakat</button>
+  <button id="runBtn">Mutabakat Çalıştır</button>
+  <button id="runsBtn" class="sec">Geçmiş Çalıştırmalar</button></div>
+  <div class="row" style="margin-top:12px;align-items:flex-start">
+    <div style="flex:1;min-width:300px"><small>İç defter (JSON)</small><br><textarea id="ledger" rows="7" style="width:100%;font-family:Consolas,monospace;font-size:.78rem"></textarea></div>
+    <div style="flex:1;min-width:300px"><small>Banka ekstresi (JSON)</small><br><textarea id="bank" rows="7" style="width:100%;font-family:Consolas,monospace;font-size:.78rem"></textarea></div>
+  </div>
+  <div id="msg"></div>
+</section>
+<section class="cards" id="kpis"></section>
+<section class="card"><h2>Uyuşmazlık Analizi</h2><div id="diff"><em>Henüz mutabakat çalıştırılmadı.</em></div></section>
+<section class="card"><h2>Geçmiş Çalıştırmalar</h2><div id="runs"><em>—</em></div></section>
+<section class="card"><h2>Denetim İzi (Audit Chain)</h2>
+  <div class="row" style="margin-bottom:12px"><button id="verifyBtn">Zinciri Doğrula</button></div>
+  <div id="chain" class="chain idle">Doğrulama bekleniyor.</div>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
